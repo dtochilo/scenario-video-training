@@ -780,5 +780,137 @@
     renderAll();
     loadSelectedAudio();
   </script>
+
+  <!-- Cross-Tab Playback Lock (Auto-inserts warning banner above your video/audio player) -->
+  <script>
+    (function () {
+      const media = document.querySelector("video, audio");
+      if (!media) return;
+
+      // Automatically create and insert the warning banner right above the player
+      const tabWarning = document.createElement("div");
+      tabWarning.id = "tab-warning";
+      tabWarning.style.cssText = "display: none; background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 16px; font-weight: 500;";
+      tabWarning.textContent = "⚠️ Another training exercise is currently playing in a different tab. Pause or finish it to continue here.";
+      media.parentNode.insertBefore(tabWarning, media);
+
+      const syncChannel = new BroadcastChannel("gh_pages_training_lock");
+      const tabId = crypto.randomUUID();
+      const LOCK_KEY = "active_training_media_tab";
+
+      function isLockedByOtherTab() {
+        const lockData = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+        if (!lockData) return false;
+        const isExpired = Date.now() - lockData.timestamp > 5000;
+        return !isExpired && lockData.tabId !== tabId;
+      }
+
+      function claimLock() {
+        localStorage.setItem(LOCK_KEY, JSON.stringify({ tabId, timestamp: Date.now() }));
+      }
+
+      function releaseLock() {
+        const lockData = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+        if (lockData && lockData.tabId === tabId) {
+          localStorage.removeItem(LOCK_KEY);
+          syncChannel.postMessage({ action: "UNLOCKED" });
+        }
+      }
+
+      media.addEventListener("play", () => {
+        if (isLockedByOtherTab()) {
+          media.pause();
+          tabWarning.style.display = "block";
+          return;
+        }
+        tabWarning.style.display = "none";
+        claimLock();
+        syncChannel.postMessage({ action: "LOCKED", sender: tabId });
+      });
+
+      media.addEventListener("timeupdate", () => {
+        if (!media.paused) claimLock();
+      });
+
+      media.addEventListener("pause", releaseLock);
+      media.addEventListener("ended", releaseLock);
+      window.addEventListener("beforeunload", releaseLock);
+
+      syncChannel.addEventListener("message", (event) => {
+        if (event.data.action === "LOCKED" && event.data.sender !== tabId) {
+          if (!media.paused) media.pause();
+          tabWarning.style.display = "block";
+        } else if (event.data.action === "UNLOCKED") {
+          tabWarning.style.display = "none";
+        }
+      });
+    })();
+  </script>
+<!-- Cross-Tab Playback Lock (Auto-inserts warning banner above your video/audio player) -->
+  <script>
+    (function () {
+      const media = document.querySelector("video, audio");
+      if (!media) return;
+
+      // Automatically create and insert the warning banner right above the player
+      const tabWarning = document.createElement("div");
+      tabWarning.id = "tab-warning";
+      tabWarning.style.cssText = "display: none; background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 6px; margin-bottom: 16px; font-weight: 500;";
+      tabWarning.textContent = "⚠️ Another training exercise is currently playing in a different tab. Pause or finish it to continue here.";
+      media.parentNode.insertBefore(tabWarning, media);
+
+      const syncChannel = new BroadcastChannel("gh_pages_training_lock");
+      const tabId = crypto.randomUUID();
+      const LOCK_KEY = "active_training_media_tab";
+
+      function isLockedByOtherTab() {
+        const lockData = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+        if (!lockData) return false;
+        const isExpired = Date.now() - lockData.timestamp > 5000;
+        return !isExpired && lockData.tabId !== tabId;
+      }
+
+      function claimLock() {
+        localStorage.setItem(LOCK_KEY, JSON.stringify({ tabId, timestamp: Date.now() }));
+      }
+
+      function releaseLock() {
+        const lockData = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+        if (lockData && lockData.tabId === tabId) {
+          localStorage.removeItem(LOCK_KEY);
+          syncChannel.postMessage({ action: "UNLOCKED" });
+        }
+      }
+
+      media.addEventListener("play", () => {
+        if (isLockedByOtherTab()) {
+          media.pause();
+          tabWarning.style.display = "block";
+          return;
+        }
+        tabWarning.style.display = "none";
+        claimLock();
+        syncChannel.postMessage({ action: "LOCKED", sender: tabId });
+      });
+
+      media.addEventListener("timeupdate", () => {
+        if (!media.paused) claimLock();
+      });
+
+      media.addEventListener("pause", releaseLock);
+      media.addEventListener("ended", releaseLock);
+      window.addEventListener("beforeunload", releaseLock);
+
+      syncChannel.addEventListener("message", (event) => {
+        if (event.data.action === "LOCKED" && event.data.sender !== tabId) {
+          if (!media.paused) media.pause();
+          tabWarning.style.display = "block";
+        } else if (event.data.action === "UNLOCKED") {
+          tabWarning.style.display = "none";
+        }
+      });
+    })();
+  </script>
+  
 </body>
 </html>
